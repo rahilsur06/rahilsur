@@ -1,0 +1,68 @@
+name: Info Cloud CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Typecheck, Lint, Unit Tests, Next Build & Docker Check
+    runs-on: ubuntu-latest
+
+    env:
+      DATABASE_URL: file:./dev.db
+      AUTH_SESSION_SECRET: ci_deterministic_test_secret_not_for_production_use_only
+      NEXT_TELEMETRY_DISABLED: "1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate Prisma schemas (SQLite & PostgreSQL)
+        run: |
+          npx prisma validate
+          DATABASE_URL="postgresql://placeholder:placeholder@127.0.0.1:5432/infocloud?schema=public" npx prisma validate --schema=prisma/schema.postgres.prisma
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: Run TypeScript typecheck
+        run: npx tsc --noEmit
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Migrate & seed local SQLite database for integration tests
+        run: |
+          npx prisma migrate deploy
+          npx prisma db seed
+
+      - name: Run Vitest unit & integration tests
+        run: npx vitest run
+
+      - name: Verify production Next.js build
+        run: npm run build
+
+      - name: Verify Docker production image build (SQLite default)
+        run: docker build -t info-cloud:ci-sqlite .
+
+      - name: Verify Docker production image build (PostgreSQL single-tenant)
+        run: |
+          if [ -f prisma/schema.postgres.prisma ]; then
+            docker build --build-arg PRISMA_SCHEMA=prisma/schema.postgres.prisma -t info-cloud:ci-postgres .
+          fi

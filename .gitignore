@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Next.js build output
+.next/
+out/
+
+# Local SQLite database
+prisma/*.db
+prisma/*.db-journal
+
+# Local environment overrides
+.env*.local
+
+# Debug & OS files
+npm-debug.log*
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts

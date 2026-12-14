@@ -1,0 +1,115 @@
+@import "tailwindcss";
+
+:root {
+  /* Core LTM Palette */
+  --ltm-coral: #FF5E4F;
+  --ltm-charcoal: #1A1A1A;
+  --ltm-grey: #C1C1C1;
+  --ltm-white: #FFFFFF;
+
+  /* Secondary Palette (Charts & Data Visualization ONLY, max 20% of screen) */
+  --ltm-aqua: #559BB5;
+  --ltm-purple: #482475;
+  --ltm-lemon: #F8FFC8;
+  --ltm-forest: #35754D;
+
+  /* Restricted Palette (ONLY for "A Larsen & Toubro Group Company") */
+  --ltm-lt-blue: #004B88;
+
+  /* Mandatory Single Font Stack */
+  --font-brand: "Klarheit Grotesk", Arial, sans-serif;
+}
+
+@theme inline {
+  /* Disable all default Tailwind color palettes so off-brand colors cannot be used */
+  --color-*: initial;
+
+  --color-coral: var(--ltm-coral);
+  --color-charcoal: var(--ltm-charcoal);
+  --color-grey: var(--ltm-grey);
+  --color-white: var(--ltm-white);
+
+  --color-aqua: var(--ltm-aqua);
+  --color-purple: var(--ltm-purple);
+  --color-lemon: var(--ltm-lemon);
+  --color-forest: var(--ltm-forest);
+
+  --color-lt-blue: var(--ltm-lt-blue);
+
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --font-sans: var(--font-brand);
+  --font-mono: var(--font-brand);
+}
+
+html,
+body {
+  background-color: var(--ltm-white);
+  color: var(--ltm-charcoal);
+  font-family: var(--font-brand);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Google Material Symbols Sharp (Outline ONLY: FILL 0, wght 400, GRAD 0) */
+.material-symbols-sharp {
+  font-family: "Material Symbols Sharp";
+  font-weight: 400;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 20;
+  user-select: none;
+}
+
+/* Short thin accent line dividers (never full-width horizontal rules) */
+.accent-line-coral {
+  width: 2.5rem;
+  height: 2px;
+  background-color: var(--ltm-coral);
+}
+
+.accent-line-grey {
+  width: 2.5rem;
+  height: 1px;
+  background-color: var(--ltm-grey);
+}
+
+/* React Flow LTM Control Plane Overrides */
+.react-flow__controls {
+  border: 1px solid var(--ltm-grey);
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: none;
+}
+
+.react-flow__controls-button {
+  background-color: var(--ltm-white);
+  color: var(--ltm-charcoal);
+  border-bottom: 1px solid var(--ltm-grey);
+}
+
+.react-flow__controls-button:last-child {
+  border-bottom: none;
+}
+
+.react-flow__controls-button:hover {
+  background-color: var(--ltm-white);
+}
+
+.react-flow__attribution {
+  display: none;
+}

@@ -1,0 +1,32 @@
+# Dependencies and build outputs
+node_modules/
+.next/
+out/
+build/
+dist/
+coverage/
+
+# Version control and OS noise
+.git/
+.gitignore
+.DS_Store
+npm-debug.log*
+*.tsbuildinfo
+
+# Local SQLite databases and env files
+prisma/*.db
+prisma/*.db-journal
+prisma/*.db-shm
+prisma/*.db-wal
+.env
+.env.*
+!.env.example
+
+# Test artifacts and infra state
+tests/
+test-results/
+playwright-report/
+deploy/**/.terraform/
+deploy/**/*.tfstate*
+.vscode/
+.idea/

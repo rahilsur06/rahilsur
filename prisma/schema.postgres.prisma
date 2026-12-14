@@ -1,0 +1,241 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PersonaRole {
+  BUSINESS_USER
+  ANALYST
+  DATA_SCIENTIST
+  DATA_ENGINEER
+  AI_AGENT
+}
+
+enum ClearanceLevel {
+  PUBLIC
+  INTERNAL
+  CONFIDENTIAL
+  RESTRICTED_PII
+}
+
+enum CloudProvider {
+  GCP_BIGQUERY
+  SNOWFLAKE
+  DATABRICKS
+  AWS_REDSHIFT
+  AZURE_FABRIC
+  SAP_DATASPHERE
+  ORACLE_ADW
+  TRINO_ICEBERG
+}
+
+enum AdapterStatus {
+  CONNECTED
+  DEGRADED
+  POLICY_SYNCING
+}
+
+enum PolicyFederationMode {
+  ENFORCED
+  TRANSLATED
+  MANUAL_REVIEW
+}
+
+enum ContextNodeType {
+  MEANING
+  RULE
+  MEMORY
+}
+
+enum ProductStatus {
+  CERTIFIED
+  PENDING_APPROVAL
+  BUILDING
+  DEPRECATED
+}
+
+enum RiskTier {
+  TIER_1_LOW
+  TIER_2_ELEVATED
+  TIER_3_REGULATORY_PII
+}
+
+enum ResolutionPath {
+  REUSED_EXISTING
+  BUILD_NEW
+  DUPLICATE_FLAGGED
+}
+
+enum BuildRequestStatus {
+  PARSING_CONTEXT
+  AGENT_BUILDING
+  AWAITING_POST_AUDIT
+  AWAITING_ENGINEER
+  AWAITING_DUAL_SIGNOFF
+  REVISION_REQUESTED
+  APPROVED_PUBLISHED
+  REJECTED
+}
+
+enum ConsumerType {
+  HUMAN
+  AI_AGENT
+  BI_TOOL
+}
+
+enum MeteringAction {
+  QUERY
+  SUBSCRIBE
+  AGENT_BUILD
+  EXPORT
+}
+
+model UserPersona {
+  id             String          @id @default(cuid())
+  name           String
+  email          String          @unique
+  role           PersonaRole
+  department     String
+  clearanceLevel ClearanceLevel
+  isDataOwner    Boolean         @default(false)
+  ssoSubject     String?
+  mfaEnabled     Boolean         @default(true)
+  buildRequests  BuildRequest[]
+  meteringEvents MeteringEvent[]
+  auditLogs      AuditLog[]
+}
+
+model CloudAdapter {
+  id                   String               @id @default(cuid())
+  provider             CloudProvider
+  displayName          String
+  region               String
+  nativeAgentName      String
+  status               AdapterStatus
+  policyFederationMode PolicyFederationMode
+  authMethod           String               @default("OIDC_WORKLOAD_IDENTITY")
+  secretRef            String?
+  connectionMode       String               @default("SANDBOX_SIMULATION")
+  activeProductsCount  Int                  @default(0)
+  avgLatencyMs         Int
+  zeroDataMovedGb      Int                  @default(0)
+  policyDriftCount     Int                  @default(0)
+  policyStatusByRule   Json?
+  lastSyncedAt         DateTime             @default(now())
+  buildRequests        BuildRequest[]
+}
+
+model ContextNode {
+  id                     String          @id @default(cuid())
+  type                   ContextNodeType
+  key                    String          @unique
+  title                  String
+  definition             String
+  domain                 String
+  ownerName              String
+  version                String
+  conflictResolutionNote String?
+  linkedCloudMappings    Json
+  updatedAt              DateTime        @updatedAt
+}
+
+model DataProduct {
+  id                   String          @id @default(cuid())
+  slug                 String          @unique
+  name                 String
+  domain               String
+  description          String
+  status               ProductStatus
+  riskTier             RiskTier
+  requiredClearance    ClearanceLevel  @default(INTERNAL)
+  sensitiveColumns     Json?
+  ownerName            String
+  stewardEmail         String
+  sourceCloudIds       Json
+  trustScore           Int
+  reuseCount           Int             @default(0)
+  monthlySubscribers   Int             @default(0)
+  subscribedPersonaIds Json?
+  costPer1kQueriesUsd  Float
+  freshnessSla         String
+  availabilitySla      String
+  contractYaml         String
+  contractHash         String?
+  sampleQueryResult    Json
+  contextNodeIds       Json
+  createdAt            DateTime        @default(now())
+  certifiedAt          DateTime?
+  matchedRequests      BuildRequest[]
+  meteringEvents       MeteringEvent[]
+}
+
+model BuildRequest {
+  id                    String             @id @default(cuid())
+  requesterId           String
+  requester             UserPersona        @relation(fields: [requesterId], references: [id])
+  naturalLanguagePrompt String
+  intentSummary         String
+  proposedProductSlug   String?
+  proposedProductName   String?
+  proposedDomain        String?
+  resolutionPath        ResolutionPath
+  matchedProductId      String?
+  matchedProduct        DataProduct?       @relation(fields: [matchedProductId], references: [id])
+  targetCloudId         String
+  targetCloud           CloudAdapter       @relation(fields: [targetCloudId], references: [id])
+  riskTier              RiskTier
+  status                BuildRequestStatus
+  estimatedCostPer1kUsd Float
+  agentPlanSteps        Json
+  engineerApproval      Json?
+  dataOwnerApproval     Json?
+  revisionFeedback      String?
+  createdAt             DateTime           @default(now())
+
+  @@index([status, riskTier])
+}
+
+model MeteringEvent {
+  id                String         @id @default(cuid())
+  productId         String
+  product           DataProduct    @relation(fields: [productId], references: [id])
+  consumerId        String
+  consumer          UserPersona    @relation(fields: [consumerId], references: [id])
+  consumerType      ConsumerType
+  action            MeteringAction
+  costUsd           Float
+  latencyMs         Int
+  policyCheckPassed Boolean        @default(true)
+  timestamp         DateTime       @default(now())
+
+  @@index([timestamp, consumerType])
+  @@index([productId])
+}
+
+model AuditLog {
+  id              String       @id @default(cuid())
+  actorId         String?
+  actor           UserPersona? @relation(fields: [actorId], references: [id])
+  actorName       String
+  personaRole     String
+  eventType       String
+  summary         String
+  cloudAdapter    String?
+  productSlug     String?
+  contractVersion String?
+  policyOutcome   String
+  metadata        Json?
+  seqNumber       Int          @default(0)
+  previousHash    String?
+  entryHash       String       @default("")
+  requestId       String?
+  timestamp       DateTime     @default(now())
+
+  @@index([timestamp])
+  @@index([eventType, policyOutcome])
+  @@index([seqNumber])
+}
